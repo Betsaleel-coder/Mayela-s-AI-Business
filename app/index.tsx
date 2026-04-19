@@ -1,358 +1,264 @@
-import React, { useEffect, useRef } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Animated, SafeAreaView } from 'react-native';
-import { useRouter } from 'expo-router';
-import { BlurView } from 'expo-blur';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity, Animated, TextInput, ScrollView, Dimensions } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { useFonts, WorkSans_700Bold, WorkSans_500Medium, WorkSans_800ExtraBold } from '@expo-google-fonts/work-sans';
-import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
+import { useRouter } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+/**
+ * Mayela's Cash - Couche 1 : Onboarding Conversationnel
+ * Une expérience de 90 secondes pour alimenter la base de connaissance.
+ */
+
+const SECTORS = [
+  { id: 'commerce', label: 'Commerce', icon: 'storefront' },
+  { id: 'btp', label: 'BTP / Travaux', icon: 'construction' },
+  { id: 'transport', label: 'Transport', icon: 'local-shipping' },
+  { id: 'services', label: 'Services', icon: 'person' },
+];
 
 export default function OnboardingScreen() {
   const router = useRouter();
-
-  const [fontsLoaded] = useFonts({
-    WorkSans_700Bold,
-    WorkSans_500Medium,
-    WorkSans_800ExtraBold,
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
+  const [step, setStep] = useState(0);
+  const [data, setData] = useState({
+    name: '',
+    sector: '',
+    products: '',
+    currency: 'FCFA',
+    momo: false
   });
 
-  const waveAnims = [useRef(new Animated.Value(8)).current, useRef(new Animated.Value(8)).current, useRef(new Animated.Value(8)).current, useRef(new Animated.Value(8)).current, useRef(new Animated.Value(8)).current];
-  const pulseAnim = useRef(new Animated.Value(0)).current;
+  const fadeAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    // Wave animation loop
-    const animateWave = (anim: Animated.Value, delay: number) => {
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(anim, {
-            toValue: 32,
-            duration: 600,
-            useNativeDriver: false,
-          }),
-          Animated.timing(anim, {
-            toValue: 8,
-            duration: 600,
-            useNativeDriver: false,
-          }),
-        ])
-      ).start();
-    };
+    Animated.timing(fadeAnim, { toValue: 1, duration: 800, useNativeDriver: true }).start();
+  }, [step]);
 
-    waveAnims.forEach((anim, i) => {
-      setTimeout(() => animateWave(anim, i * 100), i * 100);
-    });
+  const nextStep = () => {
+    if (step < 3) {
+      setStep(step + 1);
+    } else {
+      finishOnboarding();
+    }
+  };
 
-    // Pulse animation loop
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulseAnim, {
-          toValue: 1,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
-        Animated.timing(pulseAnim, {
-          toValue: 0,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
-      ])
-    ).start();
-  }, []);
+  const finishOnboarding = async () => {
+    await AsyncStorage.setItem('HAS_COMPLETED_ONBOARDING', 'true');
+    await AsyncStorage.setItem('USER_PROFILE', JSON.stringify(data));
+    router.replace('/(tabs)/dashboard');
+  };
 
-  if (!fontsLoaded) {
-    return <View style={{ flex: 1, backgroundColor: '#f7faf8' }} />;
-  }
-
-  return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.container}>
-        {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>Navigator</Text>
-          <View style={styles.stepBadge}>
-            <Text style={styles.stepText}>ÉTAPE 1</Text>
-          </View>
-        </View>
-
-        {/* Main Content */}
-        <View style={styles.main}>
-          {/* Mayela Introduction */}
-          <View style={styles.introContainer}>
-            <View style={styles.avatarContainer}>
-              <View style={styles.avatarInner}>
-                <MaterialIcons name="psychology" size={32} color="#ffffff" />
-              </View>
+  const renderStep = () => {
+    switch (step) {
+      case 0:
+        return (
+          <Animated.View style={[styles.stepContainer, { opacity: fadeAnim }]}>
+            <Text style={styles.question}>Bonjour ! Je suis Mayela. Comment t'appelles-tu ?</Text>
+            <TextInput 
+              style={styles.input} 
+              placeholder="Ton nom ou ton prénom" 
+              value={data.name} 
+              onChangeText={(text) => setData({...data, name: text})}
+              placeholderTextColor="#707975"
+            />
+            <TouchableOpacity style={styles.nextBtn} onPress={nextStep}>
+              <Text style={styles.nextBtnText}>Enchanter Mayela</Text>
+              <MaterialIcons name="arrow-forward" size={20} color="#ffffff" />
+            </TouchableOpacity>
+          </Animated.View>
+        );
+      case 1:
+        return (
+          <Animated.View style={[styles.stepContainer, { opacity: fadeAnim }]}>
+            <Text style={styles.question}>Ravi de te voir, {data.name}. Dans quel secteur travailles-tu principalement ?</Text>
+            <View style={styles.grid}>
+              {SECTORS.map(s => (
+                <TouchableOpacity 
+                  key={s.id} 
+                  style={[styles.sectorCard, data.sector === s.id && styles.sectorCardActive]}
+                  onPress={() => setData({...data, sector: s.id})}
+                >
+                  <MaterialIcons name={s.icon as any} size={32} color={data.sector === s.id ? '#ffffff' : '#004a3b'} />
+                  <Text style={[styles.sectorLabel, data.sector === s.id && styles.sectorLabelActive]}>{s.label}</Text>
+                </TouchableOpacity>
+              ))}
             </View>
-            <Text style={styles.greetingText}>
-              Salut ! Je suis Mayela, ton assistant.{'\n'}
-              <Text style={styles.greetingSubText}>Pour commencer, quel est ton prénom ?</Text>
-            </Text>
-          </View>
-
-          {/* Input Area */}
-          <View style={styles.inputArea}>
-            <View style={styles.inputContainer}>
-              <TextInput 
-                style={styles.textInput}
-                placeholder="Écris ton prénom ici..."
-                placeholderTextColor="#707975"
-              />
-              <TouchableOpacity style={styles.submitBtn} onPress={() => router.push('/(tabs)/dashboard')}>
-                <MaterialIcons name="arrow-forward" size={24} color="#ffffff" />
+            {data.sector !== '' && (
+              <TouchableOpacity style={styles.nextBtn} onPress={nextStep}>
+                <Text style={styles.nextBtnText}>Continuer</Text>
+              </TouchableOpacity>
+            )}
+          </Animated.View>
+        );
+      case 2:
+        return (
+          <Animated.View style={[styles.stepContainer, { opacity: fadeAnim }]}>
+            <Text style={styles.question}>Cite-moi tes 2 ou 3 produits ou services principaux.</Text>
+            <TextInput 
+              style={[styles.input, { height: 100 }]} 
+              placeholder="Ex: Ciment, Conseil, Transport de sable..." 
+              multiline
+              value={data.products} 
+              onChangeText={(text) => setData({...data, products: text})}
+              placeholderTextColor="#707975"
+            />
+            <TouchableOpacity style={styles.nextBtn} onPress={nextStep}>
+              <Text style={styles.nextBtnText}>C'est noté</Text>
+            </TouchableOpacity>
+          </Animated.View>
+        );
+      case 3:
+        return (
+          <Animated.View style={[styles.stepContainer, { opacity: fadeAnim }]}>
+            <Text style={styles.question}>Dernière chose : utilises-tu principalement le FCFA ou le Dollar ?</Text>
+            <View style={styles.row}>
+              <TouchableOpacity 
+                style={[styles.currencyBtn, data.currency === 'FCFA' && styles.currencyBtnActive]}
+                onPress={() => setData({...data, currency: 'FCFA'})}
+              >
+                <Text style={[styles.currencyText, data.currency === 'FCFA' && styles.currencyTextActive]}>FCFA</Text>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={[styles.currencyBtn, data.currency === 'USD' && styles.currencyBtnActive]}
+                onPress={() => setData({...data, currency: 'USD'})}
+              >
+                <Text style={[styles.currencyText, data.currency === 'USD' && styles.currencyTextActive]}>USD ($)</Text>
               </TouchableOpacity>
             </View>
+            <TouchableOpacity style={[styles.nextBtn, { marginTop: 40 }]} onPress={nextStep}>
+              <Text style={styles.nextBtnText}>Lancer Mayela's Cash</Text>
+              <MaterialIcons name="rocket-launch" size={20} color="#ffffff" />
+            </TouchableOpacity>
+          </Animated.View>
+        );
+      default: return null;
+    }
+  };
 
-            {/* Sectors Bento Grid */}
-            <View style={styles.sectorsWrapper}>
-              <Text style={styles.sectorsLabel}>OU SÉLECTIONNE TON SECTEUR</Text>
-              <View style={styles.grid}>
-                <TouchableOpacity style={styles.gridItem} onPress={() => router.push('/(tabs)/dashboard')}>
-                  <MaterialIcons name="storefront" size={24} color="#004a3b" />
-                  <Text style={styles.gridItemText}>Commerce</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.gridItem} onPress={() => router.push('/(tabs)/dashboard')}>
-                  <MaterialIcons name="local-shipping" size={24} color="#004a3b" />
-                  <Text style={styles.gridItemText}>Transport</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.gridItem} onPress={() => router.push('/(tabs)/dashboard')}>
-                  <MaterialIcons name="construction" size={24} color="#004a3b" />
-                  <Text style={styles.gridItemText}>BTP</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.gridItem} onPress={() => router.push('/(tabs)/dashboard')}>
-                  <MaterialIcons name="restaurant" size={24} color="#004a3b" />
-                  <Text style={styles.gridItemText}>Restauration</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </View>
-
-        {/* Voice Input Floating Area */}
-        <View style={styles.footer} pointerEvents="box-none">
-          {/* Waveform Visualizer */}
-          <View style={styles.waveform}>
-            {waveAnims.map((anim, index) => (
-              <Animated.View 
-                key={index} 
-                style={[
-                  styles.waveBar, 
-                  { height: anim, backgroundColor: index === 2 ? '#fcaa33' : '#004a3b' }
-                ]} 
-              />
-            ))}
-          </View>
-
-          {/* Signature Voice Button */}
-          <TouchableOpacity activeOpacity={0.8} style={styles.voiceButtonContainer}>
-            <Animated.View style={[
-              styles.voiceAura, 
-              { transform: [{ scale: pulseAnim.interpolate({ inputRange: [0, 1], outputRange: [1, 1.2] }) }], opacity: pulseAnim.interpolate({ inputRange: [0, 1], outputRange: [0.3, 0] }) }
-            ]} />
-            <BlurView intensity={20} tint="light" style={styles.voiceBlur}>
-              <MaterialIcons name="mic" size={40} color="#6b4200" />
-            </BlurView>
-          </TouchableOpacity>
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <View style={styles.progressContainer}>
+          <View style={[styles.progressBar, { width: `${(step + 1) * 25}%` }]} />
         </View>
       </View>
+      <ScrollView contentContainerStyle={styles.scroll}>
+        {renderStep()}
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#f7faf8',
-  },
   container: {
     flex: 1,
     backgroundColor: '#f7faf8',
   },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 24,
-    paddingTop: 24,
-    paddingBottom: 16,
-    zIndex: 10,
+    padding: 24,
   },
-  headerTitle: {
-    fontFamily: 'WorkSans_800ExtraBold',
-    fontSize: 20,
-    color: '#004a3b',
-    letterSpacing: -0.5,
+  progressContainer: {
+    height: 4,
+    backgroundColor: '#eef2f0',
+    borderRadius: 2,
+    overflow: 'hidden',
   },
-  stepBadge: {
-    backgroundColor: '#e6e9e7',
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  stepText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 12,
-    color: '#404945',
-    letterSpacing: 0.5,
-  },
-  main: {
-    flex: 1,
-    paddingHorizontal: 24,
-    paddingBottom: 100, // Make room for floating footer
-    justifyContent: 'center',
-    maxWidth: 500,
-    alignSelf: 'center',
-    width: '100%',
-  },
-  introContainer: {
-    marginBottom: 40,
-    gap: 24,
-  },
-  avatarContainer: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: '#fcaa33', // secondary-container
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#fcaa33',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.3,
-    shadowRadius: 24,
-    elevation: 10,
-  },
-  avatarInner: {
-    width: '100%',
+  progressBar: {
     height: '100%',
-    borderRadius: 32,
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: '#fcaa33',
+  },
+  scroll: {
+    flexGrow: 1,
     justifyContent: 'center',
-    alignItems: 'center',
+    padding: 24,
   },
-  greetingText: {
-    fontFamily: 'WorkSans_500Medium',
-    fontSize: 32,
-    color: '#181c1b',
-    lineHeight: 40,
-    letterSpacing: -0.5,
-  },
-  greetingSubText: {
-    color: '#707975',
-  },
-  inputArea: {
+  stepContainer: {
     gap: 32,
   },
-  inputContainer: {
+  question: {
+    fontFamily: 'WorkSans_800ExtraBold',
+    fontSize: 28,
+    color: '#004a3b',
+    lineHeight: 36,
+  },
+  input: {
+    backgroundColor: '#ffffff',
+    borderRadius: 20,
+    padding: 20,
+    fontFamily: 'Inter_500Medium',
+    fontSize: 18,
+    color: '#181c1b',
+    borderWidth: 1,
+    borderColor: '#eef2f0',
+  },
+  nextBtn: {
+    backgroundColor: '#004a3b',
     flexDirection: 'row',
     alignItems: 'center',
-    position: 'relative',
-  },
-  textInput: {
-    flex: 1,
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
-    paddingHorizontal: 24,
-    paddingVertical: 20,
-    fontSize: 18,
-    fontFamily: 'Inter_400Regular',
-    color: '#181c1b',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
-  },
-  submitBtn: {
-    position: 'absolute',
-    right: 12,
-    width: 40,
-    height: 40,
-    backgroundColor: '#004a3b',
-    borderRadius: 20,
     justifyContent: 'center',
-    alignItems: 'center',
-  },
-  sectorsWrapper: {
+    height: 64,
+    borderRadius: 24,
     gap: 12,
+    shadowColor: '#004a3b',
+    shadowOpacity: 0.2,
+    shadowRadius: 15,
+    elevation: 5,
   },
-  sectorsLabel: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 12,
-    color: '#707975',
-    letterSpacing: 0.5,
-    marginLeft: 8,
+  nextBtnText: {
+    fontFamily: 'WorkSans_700Bold',
+    fontSize: 18,
+    color: '#ffffff',
   },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 12,
+    gap: 16,
   },
-  gridItem: {
-    flex: 1,
-    minWidth: '45%',
-    backgroundColor: '#f1f4f2',
-    padding: 16,
+  sectorCard: {
+    width: (Dimensions.get('window').width - 64) / 2,
+    backgroundColor: '#ffffff',
+    padding: 24,
     borderRadius: 24,
-    gap: 8,
+    alignItems: 'center',
+    gap: 12,
+    borderWidth: 1,
+    borderColor: '#eef2f0',
   },
-  gridItemText: {
-    fontFamily: 'Inter_500Medium',
+  sectorCardActive: {
+    backgroundColor: '#004a3b',
+    borderColor: '#004a3b',
+  },
+  sectorLabel: {
+    fontFamily: 'Inter_600SemiBold',
     fontSize: 14,
-    color: '#181c1b',
+    color: '#004a3b',
   },
-  footer: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    padding: 32,
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    zIndex: 50,
+  sectorLabelActive: {
+    color: '#ffffff',
   },
-  waveform: {
+  row: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-    gap: 4,
-    marginBottom: 24,
-    height: 32,
-    opacity: 0.4,
+    gap: 16,
   },
-  waveBar: {
-    width: 6,
-    borderRadius: 3,
-  },
-  voiceButtonContainer: {
-    width: 80,
+  currencyBtn: {
+    flex: 1,
     height: 80,
-    borderRadius: 40,
-    backgroundColor: '#fcaa33',
+    backgroundColor: '#ffffff',
+    borderRadius: 20,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#181c1b',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.12,
-    shadowRadius: 32,
-    elevation: 15,
+    borderWidth: 1,
+    borderColor: '#eef2f0',
   },
-  voiceAura: {
-    position: 'absolute',
-    top: -4,
-    left: -4,
-    right: -4,
-    bottom: -4,
-    borderRadius: 44,
-    borderWidth: 2,
-    borderColor: '#fcaa33',
+  currencyBtnActive: {
+    backgroundColor: '#004a3b',
+    borderColor: '#004a3b',
   },
-  voiceBlur: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-    overflow: 'hidden',
+  currencyText: {
+    fontFamily: 'WorkSans_700Bold',
+    fontSize: 20,
+    color: '#004a3b',
+  },
+  currencyTextActive: {
+    color: '#ffffff',
   },
 });

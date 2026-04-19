@@ -1,29 +1,22 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, Animated } from 'react-native';
 import { useRouter } from 'expo-router';
 import { BlurView } from 'expo-blur';
 import { MaterialIcons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export default function DashboardScreen() {
   const router = useRouter();
-  const pulseAnim = useRef(new Animated.Value(0)).current;
+  const [userName, setUserName] = useState('Gloire'); // Default name based on vision
 
   useEffect(() => {
-    // Pulse animation for the Mayela voice button
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulseAnim, {
-          toValue: 1,
-          duration: 1500,
-          useNativeDriver: true,
-        }),
-        Animated.timing(pulseAnim, {
-          toValue: 0,
-          duration: 1500,
-          useNativeDriver: true,
-        }),
-      ])
-    ).start();
+    const loadProfile = async () => {
+      const profile = await AsyncStorage.getItem('USER_PROFILE');
+      if (profile) {
+        setUserName(JSON.parse(profile).name);
+      }
+    };
+    loadProfile();
   }, []);
 
   return (
@@ -32,96 +25,90 @@ export default function DashboardScreen() {
         {/* Header */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.greeting}>Bonjour, Ark 👋</Text>
-            <Text style={styles.date}>Aujourd'hui, 19 Avril</Text>
+            <Text style={styles.greeting}>Bonjour, {userName} 👋</Text>
+            <Text style={styles.date}>Mayela's Cash est à ton service</Text>
           </View>
           <TouchableOpacity style={styles.profileBtn}>
-            <MaterialIcons name="person" size={24} color="#004a3b" />
+            <MaterialIcons name="settings" size={24} color="#004a3b" />
           </TouchableOpacity>
         </View>
 
         <ScrollView style={styles.scrollArea} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
           
-          {/* Mayela Card Preview / Insight */}
+          {/* Dual Balance - Couche 8.1 */}
+          <View style={styles.dualBalanceContainer}>
+            <View style={[styles.balanceItem, styles.cashBalance]}>
+              <Text style={styles.balanceLabel}>CASH PHYSIQUE</Text>
+              <Text style={styles.balanceValue}>145 000</Text>
+              <Text style={styles.currency}>FCFA</Text>
+            </View>
+            <View style={[styles.balanceItem, styles.momoBalance]}>
+              <Text style={styles.balanceLabel}>MOBILE MONEY</Text>
+              <Text style={styles.balanceValue}>50 500</Text>
+              <Text style={styles.currency}>FCFA</Text>
+            </View>
+          </View>
+
+          {/* AI Proactive Insight - Couche 5.3 */}
           <View style={styles.insightCard}>
             <View style={styles.insightHeader}>
               <MaterialIcons name="auto-awesome" size={20} color="#fcaa33" />
-              <Text style={styles.insightTitle}>Aperçu Mayela</Text>
+              <Text style={styles.insightTitle}>Intelligence Mayela</Text>
             </View>
             <Text style={styles.insightText}>
-              Tes propositions de "Conseil Stratégique" ont un taux de conversion de 80%. Pense à relancer les devis en attente.
+              Gloire, tu n'as pas saisi de transactions aujourd'hui. Souhaites-tu enregistrer une vente ?
             </Text>
             <TouchableOpacity style={styles.insightAction}>
-              <Text style={styles.insightActionText}>Voir les performances</Text>
+              <Text style={styles.insightActionText}>Enregistrer une vente</Text>
               <MaterialIcons name="chevron-right" size={16} color="#fcaa33" />
             </TouchableOpacity>
           </View>
 
-          {/* KPI Grid */}
+          {/* Business Units / Sections */}
           <View style={styles.grid}>
-            {/* Main KPI */}
-            <View style={[styles.card, styles.cardFull]}>
-              <Text style={styles.cardLabel}>Revenus Prévisionnels</Text>
-              <Text style={styles.cardValue}>12 450,00 €</Text>
-              <View style={styles.trendRow}>
-                <MaterialIcons name="trending-up" size={16} color="#2e7d32" />
-                <Text style={styles.trendTextUp}>+15% vs mois dernier</Text>
-              </View>
-            </View>
-
-            {/* Minor KPIs */}
             <View style={[styles.card, styles.cardHalf]}>
-              <Text style={styles.cardLabel}>Devis Actifs</Text>
-              <Text style={styles.cardValueSmall}>12</Text>
-              <Text style={styles.cardSubText}>À relancer : 3</Text>
+              <Text style={styles.cardLabel}>Créances Client</Text>
+              <Text style={styles.cardValueSmall}>85 000</Text>
+              <Text style={styles.cardSubText}>3 relances suggérées</Text>
             </View>
             <View style={[styles.card, styles.cardHalf]}>
-              <Text style={styles.cardLabel}>Projets en cours</Text>
-              <Text style={styles.cardValueSmall}>5</Text>
-              <Text style={[styles.cardSubText, { color: '#004a3b' }]}>Livraison : J-2</Text>
+              <Text style={styles.cardLabel}>Dépenses Perso</Text>
+              <Text style={styles.cardValueSmall}>12 000</Text>
+              <Text style={[styles.cardSubText, { color: '#d32f2f' }]}>8% du CA (Stable)</Text>
             </View>
           </View>
 
-          {/* Card Preview / Quick Actions */}
-          <Text style={styles.sectionTitle}>Actions Rapides</Text>
+          {/* Quick Actions */}
+          <Text style={styles.sectionTitle}>Tes Outils</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalScroll}>
             <TouchableOpacity style={styles.actionCard} onPress={() => router.push('/sales')}>
               <View style={[styles.actionIconArea, { backgroundColor: '#e2f5ec' }]}>
-                <MaterialIcons name="assignment" size={24} color="#004a3b" />
+                <MaterialIcons name="description" size={24} color="#004a3b" />
               </View>
-              <Text style={styles.actionText}>Nouvelle Offre</Text>
+              <Text style={styles.actionText}>Documents</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.actionCard} onPress={() => router.push('/inventory')}>
               <View style={[styles.actionIconArea, { backgroundColor: '#fff3e0' }]}>
-                <MaterialIcons name="business_center" size={24} color="#fcaa33" />
+                <MaterialIcons name="inventory-2" size={24} color="#fcaa33" />
               </View>
-              <Text style={styles.actionText}>Mon Catalogue</Text>
+              <Text style={styles.actionText}>Catalogue</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.actionCard} onPress={() => router.push('/finances')}>
+            <TouchableOpacity style={styles.actionCard}>
               <View style={[styles.actionIconArea, { backgroundColor: '#efebe9' }]}>
-                <MaterialIcons name="people" size={24} color="#5d4037" />
+                <MaterialIcons name="contact-page" size={24} color="#5d4037" />
               </View>
-              <Text style={styles.actionText}>Prospects</Text>
+              <Text style={styles.actionText}>Répertoire</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.actionCard}>
+              <View style={[styles.actionIconArea, { backgroundColor: '#e8eaf6' }]}>
+                <MaterialIcons name="calendar-today" size={24} color="#3f51b5" />
+              </View>
+              <Text style={styles.actionText}>Agenda</Text>
             </TouchableOpacity>
           </ScrollView>
 
-          {/* Margin for the floating fab */}
           <View style={{ height: 100 }} />
         </ScrollView>
-
-        {/* Floating Voice Assistant Button */}
-        <View style={styles.fabContainer} pointerEvents="box-none">
-          <TouchableOpacity activeOpacity={0.8} style={styles.voiceButtonContainer}>
-            <Animated.View style={[
-              styles.voiceAura, 
-              { transform: [{ scale: pulseAnim.interpolate({ inputRange: [0, 1], outputRange: [1, 1.25] }) }], opacity: pulseAnim.interpolate({ inputRange: [0, 1], outputRange: [0.3, 0] }) }
-            ]} />
-            <BlurView intensity={30} tint="light" style={styles.voiceBlur}>
-              <MaterialIcons name="mic" size={32} color="#6b4200" />
-            </BlurView>
-          </TouchableOpacity>
-        </View>
-
       </View>
     </SafeAreaView>
   );
@@ -151,22 +138,21 @@ const styles = StyleSheet.create({
   },
   date: {
     fontFamily: 'Inter_400Regular',
-    fontSize: 14,
+    fontSize: 13,
     color: '#707975',
     marginTop: 4,
   },
   profileBtn: {
-    width: 48,
-    height: 48,
+    width: 44,
+    height: 44,
     backgroundColor: '#ffffff',
-    borderRadius: 24,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.05,
-    shadowRadius: 12,
-    elevation: 3,
+    shadowRadius: 10,
+    elevation: 2,
   },
   scrollArea: {
     flex: 1,
@@ -176,15 +162,52 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
     gap: 24,
   },
+  dualBalanceContainer: {
+    flexDirection: 'row',
+    gap: 16,
+    marginTop: 8,
+  },
+  balanceItem: {
+    flex: 1,
+    padding: 20,
+    borderRadius: 24,
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#eef2f0',
+  },
+  cashBalance: {
+    borderLeftWidth: 4,
+    borderLeftColor: '#004a3b',
+  },
+  momoBalance: {
+    borderLeftWidth: 4,
+    borderLeftColor: '#fcaa33',
+  },
+  balanceLabel: {
+    fontFamily: 'Inter_600SemiBold',
+    fontSize: 10,
+    color: '#707975',
+    letterSpacing: 0.5,
+    marginBottom: 8,
+  },
+  balanceValue: {
+    fontFamily: 'WorkSans_800ExtraBold',
+    fontSize: 24,
+    color: '#181c1b',
+  },
+  currency: {
+    fontFamily: 'Inter_500Medium',
+    fontSize: 12,
+    color: '#707975',
+    marginTop: 2,
+  },
   insightCard: {
     backgroundColor: '#00372c',
     borderRadius: 24,
     padding: 24,
-    marginTop: 16,
     shadowColor: '#00372c',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.2,
-    shadowRadius: 24,
+    shadowOpacity: 0.15,
+    shadowRadius: 20,
     elevation: 8,
   },
   insightHeader: {
@@ -200,7 +223,7 @@ const styles = StyleSheet.create({
   },
   insightText: {
     fontFamily: 'Inter_400Regular',
-    color: 'rgba(255, 255, 255, 0.85)',
+    color: 'rgba(255, 255, 255, 0.8)',
     fontSize: 14,
     lineHeight: 22,
     marginBottom: 16,
@@ -217,91 +240,60 @@ const styles = StyleSheet.create({
   },
   grid: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: 16,
   },
   card: {
     backgroundColor: '#ffffff',
     borderRadius: 24,
     padding: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.03,
-    shadowRadius: 16,
-    elevation: 2,
-    justifyContent: 'space-between',
-  },
-  cardFull: {
-    width: '100%',
+    borderWidth: 1,
+    borderColor: '#eef2f0',
   },
   cardHalf: {
-    width: '47%',
+    flex: 1,
   },
   cardLabel: {
     fontFamily: 'Inter_500Medium',
-    fontSize: 14,
+    fontSize: 12,
     color: '#707975',
     marginBottom: 8,
   },
-  cardValue: {
-    fontFamily: 'WorkSans_800ExtraBold',
-    fontSize: 32,
-    color: '#181c1b',
-    marginBottom: 12,
-    letterSpacing: -1,
-  },
   cardValueSmall: {
     fontFamily: 'WorkSans_800ExtraBold',
-    fontSize: 24,
+    fontSize: 22,
     color: '#181c1b',
-    marginBottom: 8,
-  },
-  trendRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  trendTextUp: {
-    fontFamily: 'Inter_500Medium',
-    fontSize: 12,
-    color: '#2e7d32',
+    marginBottom: 6,
   },
   cardSubText: {
     fontFamily: 'Inter_400Regular',
-    fontSize: 12,
+    fontSize: 11,
     color: '#707975',
   },
   sectionTitle: {
     fontFamily: 'WorkSans_700Bold',
     fontSize: 18,
     color: '#181c1b',
-    marginTop: 8,
-    marginBottom: -8,
   },
   horizontalScroll: {
-    paddingVertical: 8,
     gap: 16,
-    paddingRight: 24, // extra padding to not cut off end
+    paddingRight: 24,
   },
   actionCard: {
     backgroundColor: '#ffffff',
     borderRadius: 20,
     padding: 16,
-    width: 110,
+    width: 100,
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.03,
-    shadowRadius: 12,
-    elevation: 2,
+    borderWidth: 1,
+    borderColor: '#eef2f0',
   },
   actionIconArea: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 44,
+    height: 44,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 10,
   },
   actionText: {
     fontFamily: 'Inter_500Medium',
@@ -309,43 +301,5 @@ const styles = StyleSheet.create({
     color: '#181c1b',
     textAlign: 'center',
   },
-  fabContainer: {
-    position: 'absolute',
-    bottom: 32,
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-    zIndex: 100,
-  },
-  voiceButtonContainer: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: '#fcaa33',
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#fcaa33',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.3,
-    shadowRadius: 24,
-    elevation: 10,
-  },
-  voiceAura: {
-    position: 'absolute',
-    top: -4,
-    left: -4,
-    right: -4,
-    bottom: -4,
-    borderRadius: 36,
-    borderWidth: 2,
-    borderColor: '#fcaa33',
-  },
-  voiceBlur: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 32,
-    justifyContent: 'center',
-    alignItems: 'center',
-    overflow: 'hidden',
-  },
 });
+
